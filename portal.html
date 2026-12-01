@@ -250,6 +250,25 @@
         width: 100%;
         margin-top: 1rem;
       }
+      #sendTxt {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.7rem;
+      }
+      #sendBtn:disabled {
+        opacity: 1;
+        cursor: progress;
+        filter: saturate(0.85) brightness(0.92);
+      }
+      #sendBtn:disabled .spin {
+        width: 20px;
+        height: 20px;
+        border-width: 3px;
+      }
+      .field input[readonly] {
+        opacity: 0.75;
+      }
       .fine {
         color: var(--muted);
         font-size: 0.86rem;
@@ -876,7 +895,9 @@
         <div class="brand">
           <a class="icon-btn" href="index.html" aria-label="Back to home">
             <svg width="22" height="22" viewBox="0 0 24 24">
-              <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
+              <path
+                d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"
+              />
             </svg>
           </a>
           <a class="tile" href="index.html" aria-label="CG Studios home">CG</a>
@@ -1192,8 +1213,10 @@
       /* ── login ── */
       function setBusy(b) {
         $("sendBtn").disabled = b;
+        $("emailIn").readOnly = b;
+        $("sendBtn").setAttribute("aria-busy", b ? "true" : "false");
         $("sendTxt").innerHTML = b
-          ? '<span class="spin"></span>'
+          ? '<span class="spin"></span><span>Sending your login link…</span>'
           : "Send me a login link";
       }
       function showLoginError(m) {
@@ -1557,8 +1580,9 @@
       }
       function imageName(name, mime) {
         const ext =
-          Object.keys(MIME).find((k) => MIME[k] === mime && k !== "jpeg") ||
-          "jpg";
+          Object.keys(MIME).find(
+            (k) => MIME[k] === mime && k !== "jpeg",
+          ) || "jpg";
         const base = String(name || "photo").replace(/\.[a-z0-9]+$/i, "");
         return `${base.replace(/[\\/:*?"<>|]+/g, "-")}.${ext}`;
       }

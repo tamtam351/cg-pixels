@@ -1821,6 +1821,25 @@
       .dv-s { font-size: .74rem; color: var(--muted); margin-top: .1rem; }
       .dv-spin { animation: dvspin 1s linear infinite; }
       @keyframes dvspin { to { transform: rotate(360deg); } }
+    
+      /* ── HOMEPAGE CAROUSEL ── */
+      .cr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.1rem; }
+      .cr-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; transition: all 0.3s; display: flex; flex-direction: column; }
+      .cr-card:hover { border-color: rgba(255, 140, 0, 0.35); transform: translateY(-3px); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+      .cr-card.off .cr-img img { filter: grayscale(1) brightness(0.55); }
+      .cr-img { position: relative; aspect-ratio: 16 / 10; background: #111; }
+      .cr-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 0.3s; }
+      .cr-num { position: absolute; top: 0.6rem; left: 0.6rem; background: rgba(0,0,0,0.7); border: 1px solid rgba(255,140,0,0.4); color: var(--orange); font-size: 0.7rem; font-weight: 900; padding: 0.18rem 0.55rem; border-radius: 50px; }
+      .cr-off { position: absolute; top: 0.6rem; right: 0.6rem; background: rgba(255,82,82,0.9); color: #fff; font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 0.2rem 0.55rem; border-radius: 50px; }
+      .cr-body { padding: 0.9rem 1rem 1rem; display: flex; flex-direction: column; gap: 0.25rem; flex: 1; }
+      .cr-body .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .cr-body .nm-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1em; }
+      .cr-body .cr-link { font-size: 0.7rem; color: var(--blue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .cr-body .arow { margin-top: 0.7rem; }
+      .cr-body .arow .abtn { padding: 0.4rem 0.7rem; }
+      .cr-empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 2.5rem 1rem; border: 1px dashed rgba(255,140,0,0.25); border-radius: 16px; }
+      @media (max-width: 768px) { .cr-grid { grid-template-columns: 1fr 1fr; gap: 0.7rem; } .cr-body { padding: 0.7rem; } }
+      @media (max-width: 480px) { .cr-grid { grid-template-columns: 1fr; } }
     </style>
   </head>
   <body>
@@ -1936,6 +1955,8 @@
       </button>
       <div class="mob-drawer-section">Client Photos</div>
       <button class="nav-item" data-panel="galleries" onclick="navTo('galleries'); closeDrawer();"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M22 16V4c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2zm-11-4l2.03 2.71L16 11l4 5H8l3-4zM2 6v14c0 1.1.9 2 2 2h14v-2H4V6H2z"/></svg>Client Galleries</button>
+      <div class="mob-drawer-section">Website</div>
+      <button class="nav-item" data-panel="carousel" onclick="navTo('carousel'); closeDrawer();"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M4 6h16v12H4V6zm-2 0v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2zm5 9l2.5-3.2 2 2.4 2.5-3.2L19 15H7z"/></svg>Homepage Carousel</button>
       <div class="mob-drawer-section">Users & Money</div>
       <button
         class="nav-item"
@@ -2071,6 +2092,8 @@
         </button>
         <div class="sb-section">Client Photos</div>
         <button class="nav-item" data-panel="galleries"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M22 16V4c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2zm-11-4l2.03 2.71L16 11l4 5H8l3-4zM2 6v14c0 1.1.9 2 2 2h14v-2H4V6H2z"/></svg>Client Galleries</button>
+        <div class="sb-section">Website</div>
+        <button class="nav-item" data-panel="carousel"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M4 6h16v12H4V6zm-2 0v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2zm5 9l2.5-3.2 2 2.4 2.5-3.2L19 15H7z"/></svg>Homepage Carousel</button>
         <div class="sb-section">Users & Money</div>
         <button class="nav-item" data-panel="payments">
           <svg width="17" height="17" viewBox="0 0 24 24">
@@ -2740,6 +2763,40 @@
             <div class="mob-cards" id="gBodyMob" style="padding: 0.75rem"></div>
           </div>
         </div>
+      
+        <!-- HOMEPAGE CAROUSEL -->
+        <div class="panel" id="panel-carousel">
+          <div class="credit-form">
+            <h3>
+              <svg width="15" height="15" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" /></svg>
+              Add photos to the homepage carousel
+            </h3>
+            <p>
+              These photos play as a slideshow near the top of the website homepage. Pick one or many photos
+              (they're resized automatically). The caption, sub-caption and link are optional — if you add several
+              photos at once, captions can be added afterwards with <strong style="color:#fff">Edit</strong>.
+            </p>
+            <div class="gfields">
+              <div class="cf"><label>Photo(s) *</label><input type="file" id="crFiles" accept="image/*" multiple /></div>
+              <div class="cf"><label>Caption</label><input type="text" id="crTitle" maxlength="80" placeholder="e.g. Golden Hour Session" /></div>
+              <div class="cf"><label>Sub-caption</label><input type="text" id="crSub" maxlength="160" placeholder="e.g. Lagos · 2026" /></div>
+              <div class="cf"><label>Button link (optional)</label><input type="text" id="crLink" placeholder="book.html or https://…" /></div>
+            </div>
+            <div class="g-btns">
+              <button class="btn-credit" id="crAddBtn">Add to carousel</button>
+              <a class="abtn gd" href="https://www.cgstudios.ng/" target="_blank" rel="noopener">View homepage</a>
+            </div>
+          </div>
+
+          <div class="sec-t">
+            <div class="sec-t-left">
+              <svg width="16" height="16" viewBox="0 0 24 24"><path d="M4 6h16v12H4V6zm-2 0v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2z"/></svg>
+              Slides <span id="crCount" style="color:var(--muted);font-weight:600;margin-left:.3rem"></span>
+            </div>
+            <div style="font-size:.75rem;color:var(--muted)">Shown left → right in this order. Changes go live within a minute.</div>
+          </div>
+          <div class="cr-grid" id="crGrid"></div>
+        </div>
       </main>
 
       <!-- BOOKING DETAILS MODAL -->
@@ -2764,6 +2821,23 @@
               >Reject
             </button>
             <button class="mo-close" onclick="closeBkMo()">Close</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CAROUSEL SLIDE MODAL -->
+      <div class="mo" id="crMo">
+        <div class="mo-box" style="max-width: 520px; max-height: 92vh; overflow-y: auto">
+          <img class="mo-img" id="crMoImg" alt="" style="aspect-ratio: 16 / 9" />
+          <div class="mo-info">
+            <div class="cf" style="margin-bottom: 0.8rem"><label>Caption</label><input type="text" id="crEdTitle" maxlength="80" /></div>
+            <div class="cf" style="margin-bottom: 0.8rem"><label>Sub-caption</label><input type="text" id="crEdSub" maxlength="160" /></div>
+            <div class="cf" style="margin-bottom: 0.8rem"><label>Button link (optional)</label><input type="text" id="crEdLink" placeholder="book.html or https://…" /></div>
+            <div class="cf"><label>Replace photo (optional)</label><input type="file" id="crEdFile" accept="image/*" /></div>
+          </div>
+          <div class="mo-actions">
+            <button class="abtn gd" id="crEdSave">Save changes</button>
+            <button class="mo-close" onclick="closeCrMo()">Close</button>
           </div>
         </div>
       </div>
@@ -2954,6 +3028,7 @@
         phases: "Phase Control",
         bookings: "Studio Bookings",
         galleries: "Client Galleries",
+        carousel: "Homepage Carousel",
       };
 
       window.navTo = (pId) => {
@@ -2980,6 +3055,7 @@
         /* scroll to top */
         document.querySelector(".main")?.scrollTo(0, 0);
         if (pId === "galleries") loadGalleries();
+        if (pId === "carousel") loadCarousel();
       };
 
       document.querySelectorAll(".nav-item[data-panel]").forEach((btn) => {
@@ -4507,6 +4583,199 @@
           `View them in your CG Vault: ${PORTAL_URL}\nSign in with ${g.clientEmail}`;
         const phone = dvPhoneFor(g);
         window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+      });
+      /* ═══════════════════════════════════════════
+         HOMEPAGE CAROUSEL (photos stored by the server; the homepage reads them from there)
+      ═══════════════════════════════════════════ */
+      const CR_MAX = 12;
+      const cr$ = (id) => document.getElementById(id);
+      let allSlides = [];
+      let crEditId = null;
+
+      /* shrink a chosen photo in the browser so uploads are fast and fit the size limit */
+      function compressImage(file, maxW = 1920, maxBytes = 600 * 1024) {
+        return new Promise((resolve, reject) => {
+          if (!/^image\//.test(file.type)) return reject(new Error(`"${file.name}" is not an image`));
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(`Couldn't read "${file.name}" — try a JPG, PNG or WebP`)); };
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            const approx = (d) => Math.floor((d.length - 23) * 0.75);
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+            let w = Math.min(img.naturalWidth, maxW);
+            while (w >= 720) {
+              const h = Math.round((img.naturalHeight * w) / img.naturalWidth);
+              canvas.width = w; canvas.height = h;
+              ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              for (let q = 0.86; q >= 0.5; q -= 0.07) {
+                const out = canvas.toDataURL("image/jpeg", q);
+                if (approx(out) <= maxBytes) return resolve(out);
+              }
+              w = Math.round(w * 0.85);
+            }
+            reject(new Error(`"${file.name}" is too detailed to shrink — try a different photo`));
+          };
+          img.src = url;
+        });
+      }
+
+      async function loadCarousel() {
+        const grid = cr$("crGrid");
+        if (!allSlides.length) grid.innerHTML = `<div class="cr-empty">Loading…</div>`;
+        try {
+          const r = await adminApi("/api/admin/carousel");
+          allSlides = r.slides || [];
+          renderCarousel();
+        } catch (e) {
+          grid.innerHTML = `<div class="cr-empty">Couldn't load the carousel — ${escA(e.message)}${e.message === "Admin key needed" ? ' <a href="#" onclick="event.preventDefault();loadCarousel()" style="color:var(--orange)">Enter key</a>' : ""}</div>`;
+        }
+      }
+
+      function renderCarousel() {
+        const live = allSlides.filter((s) => s.active).length;
+        cr$("crCount").textContent = `(${allSlides.length}/${CR_MAX} · ${live} showing)`;
+        const grid = cr$("crGrid");
+        if (!allSlides.length) {
+          grid.innerHTML = `<div class="cr-empty">No slides yet — add photos above and they'll appear on the homepage.<br><span style="font-size:.78rem">Until you add some, the carousel stays hidden on the website.</span></div>`;
+          return;
+        }
+        const last = allSlides.length - 1;
+        grid.innerHTML = allSlides
+          .map((s, i) => `
+          <div class="cr-card ${s.active ? "" : "off"}">
+            <div class="cr-img">
+              <img src="${escA(s.image)}" alt="" loading="lazy" />
+              <span class="cr-num">#${i + 1}</span>
+              ${s.active ? "" : '<span class="cr-off">Hidden</span>'}
+            </div>
+            <div class="cr-body">
+              <div class="nm">${escA(s.title) || '<span style="color:var(--muted);font-weight:500">No caption</span>'}</div>
+              <div class="nm-sub">${escA(s.subtitle)}</div>
+              ${s.link ? `<div class="cr-link">🔗 ${escA(s.link)}</div>` : ""}
+              <div class="arow">
+                <button class="abtn bl" ${i === 0 ? "disabled style='opacity:.35;pointer-events:none'" : ""} onclick="crMove('${escA(s.id)}',-1)" aria-label="Move earlier">←</button>
+                <button class="abtn bl" ${i === last ? "disabled style='opacity:.35;pointer-events:none'" : ""} onclick="crMove('${escA(s.id)}',1)" aria-label="Move later">→</button>
+                <button class="abtn view" onclick="openCrMo('${escA(s.id)}')">Edit</button>
+                <button class="abtn ${s.active ? "gd" : "appr"}" onclick="crToggle('${escA(s.id)}')">${s.active ? "Hide" : "Show"}</button>
+                <button class="abtn rej" onclick="crDelete('${escA(s.id)}')">Delete</button>
+              </div>
+            </div>
+          </div>`)
+          .join("");
+      }
+
+      cr$("crAddBtn").addEventListener("click", async () => {
+        const files = [...(cr$("crFiles").files || [])];
+        if (!files.length) return toast("Choose at least one photo first", "error");
+        if (allSlides.length + files.length > CR_MAX)
+          return toast(`The carousel holds ${CR_MAX} slides — you have ${allSlides.length}. Remove some or pick fewer photos.`, "error");
+        const single = files.length === 1;
+        const btn = cr$("crAddBtn");
+        btn.disabled = true;
+        let ok = 0;
+        try {
+          for (let i = 0; i < files.length; i++) {
+            toast(`Uploading ${i + 1} of ${files.length}…`, "info");
+            const image = await compressImage(files[i]);
+            await adminApi("/api/admin/carousel", {
+              method: "POST",
+              body: {
+                image,
+                title: single ? cr$("crTitle").value.trim() : "",
+                subtitle: single ? cr$("crSub").value.trim() : "",
+                link: cr$("crLink").value.trim(),
+              },
+            });
+            ok++;
+          }
+          toast(ok === 1 ? "Added to the carousel ✓" : `${ok} photos added ✓`, "gold");
+          ["crFiles", "crTitle", "crSub", "crLink"].forEach((id) => (cr$(id).value = ""));
+        } catch (e) {
+          toast(e.message, "error");
+        } finally {
+          btn.disabled = false;
+          loadCarousel();
+        }
+      });
+
+      window.crMove = async (id, dir) => {
+        const i = allSlides.findIndex((s) => s.id === id);
+        const j = i + dir;
+        if (i < 0 || j < 0 || j >= allSlides.length) return;
+        const next = [...allSlides];
+        [next[i], next[j]] = [next[j], next[i]];
+        allSlides = next;
+        renderCarousel();
+        try {
+          await adminApi("/api/admin/carousel/reorder", { method: "POST", body: { ids: allSlides.map((s) => s.id) } });
+          toast("Order saved ✓", "gold");
+        } catch (e) {
+          toast(e.message, "error");
+          loadCarousel();
+        }
+      };
+      window.crToggle = async (id) => {
+        const s = allSlides.find((x) => x.id === id);
+        if (!s) return;
+        try {
+          await adminApi(`/api/admin/carousel/${encodeURIComponent(id)}`, { method: "PATCH", body: { active: !s.active } });
+          toast(s.active ? "Hidden from the homepage" : "Showing on the homepage ✓", s.active ? "info" : "gold");
+          loadCarousel();
+        } catch (e) { toast(e.message, "error"); }
+      };
+      window.crDelete = async (id) => {
+        const s = allSlides.find((x) => x.id === id);
+        if (!confirm(`Delete this slide${s?.title ? ` ("${s.title}")` : ""} from the carousel?\n\nThe photo is removed permanently.`)) return;
+        try {
+          await adminApi(`/api/admin/carousel/${encodeURIComponent(id)}`, { method: "DELETE" });
+          toast("Slide deleted", "info");
+          loadCarousel();
+        } catch (e) { toast(e.message, "error"); }
+      };
+
+      window.openCrMo = (id) => {
+        const s = allSlides.find((x) => x.id === id);
+        if (!s) return;
+        crEditId = id;
+        cr$("crMoImg").src = s.image;
+        cr$("crEdTitle").value = s.title;
+        cr$("crEdSub").value = s.subtitle;
+        cr$("crEdLink").value = s.link;
+        cr$("crEdFile").value = "";
+        cr$("crMo").classList.add("open");
+      };
+      window.closeCrMo = () => {
+        cr$("crMo").classList.remove("open");
+        crEditId = null;
+      };
+      cr$("crMo").addEventListener("click", (e) => {
+        if (e.target === cr$("crMo")) closeCrMo();
+      });
+      cr$("crEdSave").addEventListener("click", async () => {
+        if (!crEditId) return;
+        const id = crEditId;
+        const btn = cr$("crEdSave");
+        btn.disabled = true;
+        try {
+          const body = {
+            title: cr$("crEdTitle").value.trim(),
+            subtitle: cr$("crEdSub").value.trim(),
+            link: cr$("crEdLink").value.trim(),
+          };
+          const f = cr$("crEdFile").files[0];
+          if (f) body.image = await compressImage(f);
+          await adminApi(`/api/admin/carousel/${encodeURIComponent(id)}`, { method: "PATCH", body });
+          toast("Slide updated ✓", "gold");
+          closeCrMo();
+          loadCarousel();
+        } catch (e) {
+          toast(e.message, "error");
+        } finally {
+          btn.disabled = false;
+        }
       });
     </script>
   </body>

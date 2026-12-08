@@ -1792,6 +1792,35 @@
       .g-src { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
       @media (max-width: 900px) { .gfields { grid-template-columns: 1fr 1fr; } }
       @media (max-width: 600px) { .gfields { grid-template-columns: 1fr; } }
+    
+      /* ── DELIVERY STATUS (WhatsApp-style) ── */
+      .dv-wrap { background: #0b141a; padding: 1.2rem 1.2rem 1rem; border-bottom: 1px solid rgba(255,255,255,.05);
+        background-image: radial-gradient(rgba(255,255,255,.035) 1px, transparent 1px); background-size: 14px 14px; }
+      .dv-bubble { margin-left: auto; max-width: 88%; background: #005c4b; color: #e9edef; border-radius: 12px 12px 3px 12px;
+        padding: .6rem .75rem .35rem; font-size: .86rem; line-height: 1.5; box-shadow: 0 1px 2px rgba(0,0,0,.4); position: relative; }
+      .dv-bubble b { color: #fff; }
+      .dv-bubble a { color: #53bdeb; word-break: break-all; }
+      .dv-meta { display: flex; justify-content: flex-end; align-items: center; gap: .25rem; margin-top: .2rem;
+        font-size: .64rem; color: rgba(233,237,239,.6); }
+      .dv-ticks { display: inline-flex; }
+      .dv-ticks svg { fill: #8696a0; transition: fill .4s; }
+      .dv-ticks.blue svg { fill: #53bdeb; }
+      .dv-steps { padding: 1rem 1.3rem .4rem; }
+      .dv-step { display: flex; gap: .8rem; align-items: flex-start; padding: .55rem 0; }
+      .dv-step + .dv-step { border-top: 1px solid rgba(255,255,255,.04); }
+      .dv-ico { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+        background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+      .dv-ico svg { fill: var(--muted); }
+      .dv-step.done .dv-ico { background: rgba(134,150,160,.14); border-color: rgba(134,150,160,.35); }
+      .dv-step.done .dv-ico svg { fill: #8696a0; }
+      .dv-step.seen .dv-ico { background: rgba(83,189,235,.12); border-color: rgba(83,189,235,.4); }
+      .dv-step.seen .dv-ico svg { fill: #53bdeb; }
+      .dv-step.bad .dv-ico { background: rgba(255,82,82,.1); border-color: rgba(255,82,82,.35); }
+      .dv-step.bad .dv-ico svg { fill: var(--red); }
+      .dv-t { font-size: .86rem; font-weight: 700; color: #fff; }
+      .dv-s { font-size: .74rem; color: var(--muted); margin-top: .1rem; }
+      .dv-spin { animation: dvspin 1s linear infinite; }
+      @keyframes dvspin { to { transform: rotate(360deg); } }
     </style>
   </head>
   <body>
@@ -2735,6 +2764,28 @@
               >Reject
             </button>
             <button class="mo-close" onclick="closeBkMo()">Close</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- DELIVERY STATUS MODAL -->
+      <div class="mo" id="dvMo">
+        <div class="mo-box" style="max-width: 460px">
+          <div class="mo-info" style="padding-bottom: .9rem">
+            <div class="mo-name" id="dvName">Delivery status</div>
+            <div class="mo-meta" id="dvSub"></div>
+          </div>
+          <div class="dv-wrap">
+            <div class="dv-bubble">
+              <div id="dvMsg"></div>
+              <div class="dv-meta"><span id="dvTime"></span><span class="dv-ticks" id="dvTicks"></span></div>
+            </div>
+          </div>
+          <div class="dv-steps" id="dvSteps"></div>
+          <div class="mo-actions">
+            <button class="abtn" id="dvWa" style="background:rgba(37,211,102,.12);border-color:rgba(37,211,102,.35);color:#25d366">Send on WhatsApp</button>
+            <button class="abtn bl" id="dvRefresh">Refresh</button>
+            <button class="mo-close" onclick="closeDvMo()">Close</button>
           </div>
         </div>
       </div>
@@ -4238,7 +4289,8 @@
         );
       }
       function gActions(g) {
-        return `<a class="abtn view" href="${escA(g.folderLink)}" target="_blank" rel="noopener">Open folder</a>
+        return `<button class="abtn gd" onclick="openDeliveryMo('${escA(g.id)}')">Status</button>
+          <a class="abtn view" href="${escA(g.folderLink)}" target="_blank" rel="noopener">Open folder</a>
           <button class="abtn bl" onclick="editGalleryEmail('${escA(g.id)}')">Edit email</button>
           <button class="abtn rej" onclick="removeGallery('${escA(g.id)}')">Remove</button>`;
       }
@@ -4341,6 +4393,121 @@
           toast(e.message, "error");
         }
       };
+      /* ═══════════════════════════════════════════
+         DELIVERY STATUS MODAL (WhatsApp-style ticks)
+      ═══════════════════════════════════════════ */
+      let dvGalleryId = null;
+      const ICON_1 = `<svg width="15" height="15" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>`;
+      const ICON_2 = `<svg width="18" height="14" viewBox="0 0 30 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/><path transform="translate(6 0)" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>`;
+      const ICON_WAIT = `<svg width="15" height="15" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm.5 5H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg>`;
+      const ICON_SPIN = `<svg class="dv-spin" width="15" height="15" viewBox="0 0 24 24"><path d="M12 4V2A10 10 0 002 12h2a8 8 0 018-8z"/></svg>`;
+      const ICON_X = `<svg width="15" height="15" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/></svg>`;
+
+      const dvWhen = (ms) =>
+        ms ? new Date(ms).toLocaleString("en-NG", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+
+      function dvStep(cls, icon, title, sub) {
+        return `<div class="dv-step ${cls}"><div class="dv-ico">${icon}</div><div><div class="dv-t">${title}</div><div class="dv-s">${sub}</div></div></div>`;
+      }
+
+      function dvPhoneFor(g) {
+        // Best-effort: find a phone-looking contact on a booking for the same client
+        const b = allBookings.find(
+          (x) =>
+            x.contact && !String(x.contact).includes("@") && String(x.contact).replace(/\D/g, "").length >= 10 &&
+            (x.fullName || "").trim().toLowerCase() === (g.clientName || "").trim().toLowerCase(),
+        );
+        if (!b) return "";
+        let d = String(b.contact).replace(/\D/g, "");
+        if (d.startsWith("0")) d = "234" + d.slice(1);
+        return d;
+      }
+
+      function renderDelivery(g, st, loading, err) {
+        const stepsEl = document.getElementById("dvSteps");
+        const ticks = document.getElementById("dvTicks");
+        const msg =
+          `Hi ${escA(g.clientName || "there")} 👋 your photos${g.title ? " from <b>" + escA(g.title) + "</b>" : ""} are ready 📸<br>` +
+          `View them in your CG Vault: <a href="${PORTAL_URL}" target="_blank" rel="noopener">${PORTAL_URL}</a><br>` +
+          `Sign in with <b>${escA(g.clientEmail)}</b>`;
+        document.getElementById("dvMsg").innerHTML = msg;
+
+        if (loading) {
+          ticks.className = "dv-ticks";
+          ticks.innerHTML = ICON_WAIT;
+          document.getElementById("dvTime").textContent = "";
+          stepsEl.innerHTML =
+            dvStep("", ICON_SPIN, "Checking Drive…", "Counting photos in the client's folder") +
+            dvStep("", ICON_SPIN, "Checking portal activity…", "");
+          return;
+        }
+        if (err) {
+          ticks.className = "dv-ticks";
+          ticks.innerHTML = ICON_1;
+          stepsEl.innerHTML = dvStep("bad", ICON_X, "Couldn't check status", escA(err));
+          return;
+        }
+
+        const landed = st.photoCount > 0;
+        const seen = !!st.lastViewedAt;
+        ticks.className = "dv-ticks" + (seen ? " blue" : "");
+        ticks.innerHTML = landed ? ICON_2 : ICON_1;
+        document.getElementById("dvTime").textContent = dvWhen(seen ? st.lastViewedAt : st.lastUploadAt || g.createdAt);
+
+        stepsEl.innerHTML =
+          dvStep("done", ICON_1, "Folder ready in Drive", `Linked to <b>${escA(g.clientEmail)}</b> · ${dvWhen(g.createdAt)}`) +
+          (landed
+            ? dvStep("done", ICON_2, "Photos landed", `<b>${st.photoCount.toLocaleString()}</b> file${st.photoCount === 1 ? "" : "s"} in the folder · last upload ${dvWhen(st.lastUploadAt)}`)
+            : dvStep("", ICON_WAIT, "No photos yet", "The folder is empty — drop the edited photos in and hit Refresh")) +
+          (seen
+            ? dvStep("seen", ICON_2, "Client opened their gallery", `Last opened ${dvWhen(st.lastViewedAt)} · ${st.viewCount || 1} visit${(st.viewCount || 1) === 1 ? "" : "s"}`)
+            : dvStep("", ICON_WAIT, "Not opened yet", landed ? "Send them the link — ticks turn blue when they open it" : "Waiting on photos first")) +
+          (st.lastDownloadedAt
+            ? dvStep("seen", ICON_1, "Client downloaded photos", `Last download ${dvWhen(st.lastDownloadedAt)}` +
+                (st.zipCount ? ` · full ZIP${st.zipCount > 1 ? " ×" + st.zipCount : ""}` : "") +
+                (st.downloadCount ? ` · ${st.downloadCount} single photo${st.downloadCount === 1 ? "" : "s"}` : ""))
+            : dvStep("", ICON_WAIT, "Not downloaded yet", seen ? "They've looked but haven't saved any photos" : "Appears once they save a photo or the full ZIP"));
+      }
+
+      async function refreshDelivery() {
+        const g = allGalleries.find((x) => x.id === dvGalleryId);
+        if (!g) return;
+        renderDelivery(g, null, true);
+        try {
+          const st = await adminApi(`/api/admin/galleries/${encodeURIComponent(g.id)}/status`);
+          if (dvGalleryId !== g.id) return; // modal closed / switched
+          renderDelivery(g, st, false);
+        } catch (e) {
+          if (dvGalleryId === g.id) renderDelivery(g, null, false, e.message);
+        }
+      }
+
+      window.openDeliveryMo = (id) => {
+        const g = allGalleries.find((x) => x.id === id);
+        if (!g) return;
+        dvGalleryId = id;
+        document.getElementById("dvName").textContent = g.clientName || "Client gallery";
+        document.getElementById("dvSub").textContent = [g.title, g.sessionDate].filter(Boolean).join(" · ") || g.clientEmail;
+        document.getElementById("dvMo").classList.add("open");
+        refreshDelivery();
+      };
+      window.closeDvMo = () => {
+        document.getElementById("dvMo").classList.remove("open");
+        dvGalleryId = null;
+      };
+      document.getElementById("dvMo").addEventListener("click", (e) => {
+        if (e.target === document.getElementById("dvMo")) closeDvMo();
+      });
+      document.getElementById("dvRefresh").addEventListener("click", refreshDelivery);
+      document.getElementById("dvWa").addEventListener("click", () => {
+        const g = allGalleries.find((x) => x.id === dvGalleryId);
+        if (!g) return;
+        const text =
+          `Hi ${g.clientName || "there"} 👋 your photos${g.title ? " from " + g.title : ""} are ready 📸\n` +
+          `View them in your CG Vault: ${PORTAL_URL}\nSign in with ${g.clientEmail}`;
+        const phone = dvPhoneFor(g);
+        window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+      });
     </script>
   </body>
 </html>

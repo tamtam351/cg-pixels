@@ -4604,19 +4604,24 @@
             const approx = (d) => Math.floor((d.length - 23) * 0.75);
             const canvas = document.createElement("canvas");
             const ctx = canvas.getContext("2d");
+            if (!img.naturalWidth || !img.naturalHeight) return reject(new Error(`Couldn't read "${file.name}" — try a JPG, PNG or WebP`));
+            /* start at the photo's own size (capped at maxW) and shrink only if it's still too heavy.
+               Small photos (e.g. saved from Instagram/Facebook) are tried at their real size first. */
             let w = Math.min(img.naturalWidth, maxW);
-            while (w >= 720) {
+            const minW = Math.min(w, 480);
+            for (;;) {
               const h = Math.round((img.naturalHeight * w) / img.naturalWidth);
               canvas.width = w; canvas.height = h;
               ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h);
               ctx.drawImage(img, 0, 0, w, h);
-              for (let q = 0.86; q >= 0.5; q -= 0.07) {
+              for (let q = 0.88; q >= 0.4; q -= 0.06) {
                 const out = canvas.toDataURL("image/jpeg", q);
                 if (approx(out) <= maxBytes) return resolve(out);
               }
-              w = Math.round(w * 0.85);
+              if (w <= minW) break;
+              w = Math.max(minW, Math.round(w * 0.85));
             }
-            reject(new Error(`"${file.name}" is too detailed to shrink — try a different photo`));
+            reject(new Error(`"${file.name}" is still too large after shrinking — try a different photo`));
           };
           img.src = url;
         });

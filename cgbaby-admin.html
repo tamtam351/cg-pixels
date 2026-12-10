@@ -1827,8 +1827,9 @@
       .cr-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; transition: all 0.3s; display: flex; flex-direction: column; }
       .cr-card:hover { border-color: rgba(255, 140, 0, 0.35); transform: translateY(-3px); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
       .cr-card.off .cr-img img { filter: grayscale(1) brightness(0.55); }
-      .cr-img { position: relative; aspect-ratio: 16 / 10; background: #111; }
-      .cr-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 0.3s; }
+      .cr-img { position: relative; aspect-ratio: 4 / 3; background: #111; overflow: hidden; }
+      .cr-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; transition: filter 0.3s; }
+      .cr-fit { position: absolute; bottom: 0.6rem; left: 0.6rem; background: rgba(0,0,0,0.7); border: 1px solid rgba(255,255,255,0.18); color: #fff; font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 0.18rem 0.5rem; border-radius: 50px; }
       .cr-num { position: absolute; top: 0.6rem; left: 0.6rem; background: rgba(0,0,0,0.7); border: 1px solid rgba(255,140,0,0.4); color: var(--orange); font-size: 0.7rem; font-weight: 900; padding: 0.18rem 0.55rem; border-radius: 50px; }
       .cr-off { position: absolute; top: 0.6rem; right: 0.6rem; background: rgba(255,82,82,0.9); color: #fff; font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 0.2rem 0.55rem; border-radius: 50px; }
       .cr-body { padding: 0.9rem 1rem 1rem; display: flex; flex-direction: column; gap: 0.25rem; flex: 1; }
@@ -2781,7 +2782,13 @@
               <div class="cf"><label>Caption</label><input type="text" id="crTitle" maxlength="80" placeholder="e.g. Golden Hour Session" /></div>
               <div class="cf"><label>Sub-caption</label><input type="text" id="crSub" maxlength="160" placeholder="e.g. Lagos · 2026" /></div>
               <div class="cf"><label>Button link (optional)</label><input type="text" id="crLink" placeholder="book.html or https://…" /></div>
+              <div class="cf"><label>Photo fit</label>
+                <select class="fsel" id="crFit">
+                  <option value="contain">Show the whole photo (recommended)</option>
+                  <option value="cover">Fill the frame (crops the edges)</option>
+                </select></div>
             </div>
+            <div class="g-status bad" id="crWarn" hidden style="margin: 0 0 1rem"></div>
             <div class="g-btns">
               <button class="btn-credit" id="crAddBtn">Add to carousel</button>
               <a class="abtn gd" href="https://www.cgstudios.ng/" target="_blank" rel="noopener">View homepage</a>
@@ -2828,8 +2835,20 @@
       <!-- CAROUSEL SLIDE MODAL -->
       <div class="mo" id="crMo">
         <div class="mo-box" style="max-width: 520px; max-height: 92vh; overflow-y: auto">
-          <img class="mo-img" id="crMoImg" alt="" style="aspect-ratio: 16 / 9" />
+          <div style="background:#000;padding:0.6rem 0">
+            <div id="crFocusWrap" style="position:relative;width:fit-content;max-width:100%;margin:0 auto;line-height:0">
+              <img id="crMoImg" alt="" style="display:block;max-width:100%;max-height:44vh;width:auto;height:auto" />
+              <span id="crFocusDot" hidden style="position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #ff8c00;background:rgba(255,140,0,0.25);box-shadow:0 0 0 2px rgba(0,0,0,0.7);pointer-events:none"></span>
+            </div>
+          </div>
           <div class="mo-info">
+            <div class="cf" style="margin-bottom: 0.8rem"><label>Photo fit</label>
+              <select class="fsel" id="crEdFit" style="width:100%;padding:0.65rem 0.9rem;border-radius:9px;font-size:0.88rem;border-width:1.5px">
+                <option value="contain">Show the whole photo (recommended)</option>
+                <option value="cover">Fill the frame (crops the edges)</option>
+              </select>
+              <div id="crFocusHelp" style="font-size:0.7rem;color:var(--muted);margin-top:0.4rem;line-height:1.5"></div>
+            </div>
             <div class="cf" style="margin-bottom: 0.8rem"><label>Caption</label><input type="text" id="crEdTitle" maxlength="80" /></div>
             <div class="cf" style="margin-bottom: 0.8rem"><label>Sub-caption</label><input type="text" id="crEdSub" maxlength="160" /></div>
             <div class="cf" style="margin-bottom: 0.8rem"><label>Button link (optional)</label><input type="text" id="crEdLink" placeholder="book.html or https://…" /></div>
@@ -4592,34 +4611,68 @@
       let allSlides = [];
       let crEditId = null;
 
-      /* shrink a chosen photo in the browser so uploads are fast and fit the size limit */
-      function compressImage(file, maxW = 1920, maxBytes = 600 * 1024) {
+      /* Prepares a chosen photo for upload and keeps as much quality as the size limit allows:
+           • already web-sized (≤ ~850 KB, ≤ 2200px)  → sent untouched, byte-for-byte
+           • bigger                                    → resized (smooth, high-quality) and saved at high JPEG quality
+         Resolves { dataUrl, w, h, lowRes } — lowRes means the photo itself is small, so it can't look sharp on big screens. */
+      const CR_MAX_EDGE = 2200;
+      const CR_MAX_BYTES = 850 * 1024;
+      function readAsDataURL(file) {
+        return new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result);
+          r.onerror = () => rej(new Error(`Couldn't read "${file.name}"`));
+          r.readAsDataURL(file);
+        });
+      }
+      function compressImage(file) {
         return new Promise((resolve, reject) => {
           if (!/^image\//.test(file.type)) return reject(new Error(`"${file.name}" is not an image`));
           const url = URL.createObjectURL(file);
           const img = new Image();
           img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(`Couldn't read "${file.name}" — try a JPG, PNG or WebP`)); };
-          img.onload = () => {
+          img.onload = async () => {
             URL.revokeObjectURL(url);
+            const nw = img.naturalWidth, nh = img.naturalHeight;
+            if (!nw || !nh) return reject(new Error(`Couldn't read "${file.name}" — try a JPG, PNG or WebP`));
+            const longEdge = Math.max(nw, nh);
+            const info = { w: nw, h: nh, lowRes: longEdge < 1100 };
+
+            if (/^image\/(jpeg|png|webp)$/.test(file.type) && file.size <= CR_MAX_BYTES && longEdge <= CR_MAX_EDGE) {
+              try { return resolve({ ...info, dataUrl: await readAsDataURL(file) }); } catch (e) { return reject(e); }
+            }
+
             const approx = (d) => Math.floor((d.length - 23) * 0.75);
             const canvas = document.createElement("canvas");
             const ctx = canvas.getContext("2d");
-            if (!img.naturalWidth || !img.naturalHeight) return reject(new Error(`Couldn't read "${file.name}" — try a JPG, PNG or WebP`));
-            /* start at the photo's own size (capped at maxW) and shrink only if it's still too heavy.
-               Small photos (e.g. saved from Instagram/Facebook) are tried at their real size first. */
-            let w = Math.min(img.naturalWidth, maxW);
-            const minW = Math.min(w, 480);
-            for (;;) {
-              const h = Math.round((img.naturalHeight * w) / img.naturalWidth);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            const encode = (w, qualities) => {
+              const h = Math.round((nh * w) / nw);
               canvas.width = w; canvas.height = h;
+              ctx.imageSmoothingQuality = "high";
               ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h);
               ctx.drawImage(img, 0, 0, w, h);
-              for (let q = 0.88; q >= 0.4; q -= 0.06) {
+              for (const q of qualities) {
                 const out = canvas.toDataURL("image/jpeg", q);
-                if (approx(out) <= maxBytes) return resolve(out);
+                if (approx(out) <= CR_MAX_BYTES) return out;
               }
-              if (w <= minW) break;
-              w = Math.max(minW, Math.round(w * 0.85));
+              return null;
+            };
+            const startW = Math.round(nw * Math.min(1, CR_MAX_EDGE / longEdge));
+            const floorW = Math.min(startW, Math.max(900, Math.round(startW * 0.55)));
+            const HI = [0.92, 0.88, 0.84, 0.8, 0.76, 0.72];
+            const LO = [0.68, 0.62, 0.56, 0.5, 0.44];
+            /* pass 1: keep quality high, give up a little size first */
+            for (let w = startW; ; w = Math.max(floorW, Math.round(w * 0.9))) {
+              const out = encode(w, HI);
+              if (out) return resolve({ ...info, dataUrl: out });
+              if (w <= floorW) break;
+            }
+            /* pass 2: only now trade quality for size */
+            for (let w = floorW; w >= 480; w = Math.round(w * 0.85)) {
+              const out = encode(w, LO);
+              if (out) return resolve({ ...info, dataUrl: out });
             }
             reject(new Error(`"${file.name}" is still too large after shrinking — try a different photo`));
           };
@@ -4652,8 +4705,9 @@
           .map((s, i) => `
           <div class="cr-card ${s.active ? "" : "off"}">
             <div class="cr-img">
-              <img src="${escA(s.image)}" alt="" loading="lazy" />
+              <img src="${escA(s.image)}" alt="" loading="lazy" style="${s.fit === "cover" ? `object-fit:cover;object-position:${Number(s.focusX) || 50}% ${Number(s.focusY) || 35}%` : "object-fit:contain"}" />
               <span class="cr-num">#${i + 1}</span>
+              <span class="cr-fit">${s.fit === "cover" ? "Fill" : "Whole photo"}</span>
               ${s.active ? "" : '<span class="cr-off">Hidden</span>'}
             </div>
             <div class="cr-body">
@@ -4681,22 +4735,31 @@
         const btn = cr$("crAddBtn");
         btn.disabled = true;
         let ok = 0;
+        const lowRes = [];
+        cr$("crWarn").hidden = true;
         try {
           for (let i = 0; i < files.length; i++) {
             toast(`Uploading ${i + 1} of ${files.length}…`, "info");
-            const image = await compressImage(files[i]);
+            const prep = await compressImage(files[i]);
+            if (prep.lowRes) lowRes.push(`${files[i].name} (${prep.w}×${prep.h}px)`);
             await adminApi("/api/admin/carousel", {
               method: "POST",
               body: {
-                image,
+                image: prep.dataUrl,
                 title: single ? cr$("crTitle").value.trim() : "",
                 subtitle: single ? cr$("crSub").value.trim() : "",
                 link: cr$("crLink").value.trim(),
+                fit: cr$("crFit").value,
               },
             });
             ok++;
           }
           toast(ok === 1 ? "Added to the carousel ✓" : `${ok} photos added ✓`, "gold");
+          if (lowRes.length) {
+            const w = cr$("crWarn");
+            w.innerHTML = `<strong>Heads-up — low-resolution photo${lowRes.length > 1 ? "s" : ""}:</strong> ${lowRes.map(escA).join(", ")}.<br>Small photos (like ones saved from Instagram, WhatsApp or Facebook) look soft on big screens, because the website shows them much larger than the file really is. For the sharpest result, upload the original file straight from the camera or your editing software (ideally 1500px or more on the longest side).`;
+            w.hidden = false;
+          }
           ["crFiles", "crTitle", "crSub", "crLink"].forEach((id) => (cr$(id).value = ""));
         } catch (e) {
           toast(e.message, "error");
@@ -4741,11 +4804,38 @@
         } catch (e) { toast(e.message, "error"); }
       };
 
+      let crFocus = { x: 50, y: 35 };
+      function crShowFocus() {
+        const fill = cr$("crEdFit").value === "cover";
+        const dot = cr$("crFocusDot");
+        dot.hidden = !fill;
+        dot.style.left = crFocus.x + "%";
+        dot.style.top = crFocus.y + "%";
+        cr$("crFocusWrap").style.cursor = fill ? "crosshair" : "default";
+        cr$("crFocusHelp").textContent = fill
+          ? "Tap or click the photo on the most important spot (usually the face). The homepage keeps that spot in view when it crops."
+          : "The whole photo is shown on the homepage, with a soft blurred backdrop — nothing is cropped.";
+      }
+      cr$("crEdFit").addEventListener("change", crShowFocus);
+      cr$("crFocusWrap").addEventListener("click", (e) => {
+        if (cr$("crEdFit").value !== "cover") return;
+        const r = cr$("crMoImg").getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        crFocus = {
+          x: Math.max(0, Math.min(100, Math.round(((e.clientX - r.left) / r.width) * 1000) / 10)),
+          y: Math.max(0, Math.min(100, Math.round(((e.clientY - r.top) / r.height) * 1000) / 10)),
+        };
+        crShowFocus();
+      });
+
       window.openCrMo = (id) => {
         const s = allSlides.find((x) => x.id === id);
         if (!s) return;
         crEditId = id;
         cr$("crMoImg").src = s.image;
+        cr$("crEdFit").value = s.fit === "cover" ? "cover" : "contain";
+        crFocus = { x: Number(s.focusX) || 50, y: Number(s.focusY) || 35 };
+        crShowFocus();
         cr$("crEdTitle").value = s.title;
         cr$("crEdSub").value = s.subtitle;
         cr$("crEdLink").value = s.link;
@@ -4769,9 +4859,12 @@
             title: cr$("crEdTitle").value.trim(),
             subtitle: cr$("crEdSub").value.trim(),
             link: cr$("crEdLink").value.trim(),
+            fit: cr$("crEdFit").value,
+            focusX: crFocus.x,
+            focusY: crFocus.y,
           };
           const f = cr$("crEdFile").files[0];
-          if (f) body.image = await compressImage(f);
+          if (f) body.image = (await compressImage(f)).dataUrl;
           await adminApi(`/api/admin/carousel/${encodeURIComponent(id)}`, { method: "PATCH", body });
           toast("Slide updated ✓", "gold");
           closeCrMo();
